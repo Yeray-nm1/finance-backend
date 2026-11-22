@@ -34,7 +34,7 @@ export const SubscriptionRepository = {
         const recentTransactions = await prisma.transaction.findMany({
           where: { userId, subscriptionId: sub.id },
           orderBy: { date: 'desc' },
-          take: 6,
+          take: 24,
           select: { id: true, amount: true, date: true, description: true },
         })
 
@@ -68,7 +68,7 @@ export const SubscriptionRepository = {
     const recentTransactions = await prisma.transaction.findMany({
       where: { userId, subscriptionId: sub.id },
       orderBy: { date: 'desc' },
-      take: 6,
+      take: 24,
       select: { id: true, amount: true, date: true, description: true },
     })
 
