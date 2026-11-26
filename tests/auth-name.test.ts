@@ -164,7 +164,11 @@ describe('nombre de usuario · AuthController', () => {
       password: 'Password1',
       name: ' Ana ',
     })
-    expect(json).toHaveBeenCalledWith({ user: expect.objectContaining({ name: 'Ana' }) })
+    expect(json).toHaveBeenCalledWith({
+      user: expect.objectContaining({ name: 'Ana' }),
+      token: 't',
+      expiresAt: CREATED.toISOString(),
+    })
   })
 
   it('CA-3 expone PUT /auth/me a través del controlador', async () => {

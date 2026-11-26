@@ -33,7 +33,7 @@ export const AuthController = {
 
     setSessionCookie(res, result.token, result.expiresAt)
 
-    res.status(201).json({ user: result.user })
+    res.status(201).json({ user: result.user, token: result.token, expiresAt: result.expiresAt })
   },
 
   async login(req: Request, res: Response) {
@@ -44,7 +44,7 @@ export const AuthController = {
 
     setSessionCookie(res, result.token, result.expiresAt)
 
-    res.json({ user: result.user })
+    res.json({ user: result.user, token: result.token, expiresAt: result.expiresAt })
   },
 
   async changePassword(req: Request, res: Response) {
