@@ -1,5 +1,6 @@
 import { prisma } from '../../core/db'
 import { Prisma } from '@prisma/client'
+import { NO_ACCOUNT_SENTINEL } from '../../utils/constants'
 
 export type TransactionType = 'income' | 'expense' | 'transfer'
 export type TransferKind = 'internal' | 'external'
@@ -90,10 +91,18 @@ export const TransactionRepository = {
     }
 
     const accountIds = parseIdList(filters.accountIds)
-    if (accountIds.length > 0) {
+    if (accountIds.includes(NO_ACCOUNT_SENTINEL)) {
+      conditions.push({
+        OR: accountIds.map((id) => ({
+          accountId: id === NO_ACCOUNT_SENTINEL ? null : id,
+        })),
+      })
+    } else if (accountIds.length > 0) {
       conditions.push({ accountId: { in: accountIds } })
     } else if (filters.accountId) {
-      conditions.push({ accountId: filters.accountId })
+      conditions.push({
+        accountId: filters.accountId === NO_ACCOUNT_SENTINEL ? null : filters.accountId,
+      })
     }
 
     if (filters.goalId) {

@@ -14,6 +14,7 @@ router.put('/:id', SubscriptionController.update)
 router.delete('/:id', SubscriptionController.delete)
 router.post('/:id/confirm-match', SubscriptionController.confirmMatch)
 router.post('/:id/unlink-transactions', SubscriptionController.unlinkTransactions)
+router.post('/:id/unlink-transaction', SubscriptionController.unlinkTransaction)
 router.post('/:id/dismiss-price-changes', SubscriptionController.dismissPriceChanges)
 
 export default router

@@ -39,7 +39,12 @@ export const CategoryController = {
   },
 
   async delete(req: Request, res: Response) {
-    await CategoryService.delete(req.userId, req.params.id as string)
+    const targetCategoryId = req.body?.targetCategoryId
+    await CategoryService.delete(
+      req.userId,
+      req.params.id as string,
+      typeof targetCategoryId === 'string' ? targetCategoryId : undefined
+    )
     res.status(204).send()
   },
 }

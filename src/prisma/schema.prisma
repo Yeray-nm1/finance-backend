@@ -194,7 +194,12 @@ model Subscription {
   name        String
   amount      Float
   frequency   SubscriptionFrequency
+  kind        SubscriptionKind @default(subscription)
+  estimated   Boolean          @default(false)
   active      Boolean  @default(true)
+
+  /// Fecha elegida por el usuario para el próximo cobro; tiene prioridad sobre el cálculo por frecuencia.
+  nextChargeDate DateTime?
 
   matchDescriptions String[]  @default([])
   amountTolerance   Float     @default(10.0)
@@ -297,6 +302,11 @@ enum SubscriptionFrequency {
   bimonthly
   quarterly
   yearly
+}
+
+enum SubscriptionKind {
+  subscription
+  recurring
 }
 
 enum GoalReminderFrequency {

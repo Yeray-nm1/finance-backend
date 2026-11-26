@@ -14,9 +14,17 @@ type QueryOpts = {
   limit?: number
 }
 
+const withTransactionCount = <T extends { _count: { transactions: number } }>(
+  category: T
+) => {
+  const { _count, ...rest } = category
+  return { ...rest, transactionCount: _count.transactions }
+}
+
 export const CategoryRepository = {
   async findAll(userId: string, opts: QueryOpts = {}) {
     const where: Record<string, unknown> = { userId }
+    const include = { _count: { select: { transactions: true } } } as const
 
     if (opts.search) {
       where.name = { contains: opts.search, mode: 'insensitive' }
@@ -30,16 +38,24 @@ export const CategoryRepository = {
           orderBy: { name: 'asc' },
           skip,
           take: opts.limit,
+          include,
         }),
         prisma.category.count({ where }),
       ])
-      return { items, total, page: opts.page, limit: opts.limit }
+      return {
+        items: items.map(withTransactionCount),
+        total,
+        page: opts.page,
+        limit: opts.limit,
+      }
     }
 
-    return prisma.category.findMany({
+    const categories = await prisma.category.findMany({
       where,
       orderBy: { name: 'asc' },
+      include,
     })
+    return categories.map(withTransactionCount)
   },
 
   async findById(userId: string, id: string) {
@@ -73,11 +89,11 @@ export const CategoryRepository = {
     })
   },
 
-  async delete(userId: string, id: string) {
+  async delete(userId: string, id: string, targetCategoryId?: string) {
     return prisma.$transaction(async (tx) => {
       await tx.transaction.updateMany({
         where: { userId, categoryId: id },
-        data: { categoryId: null },
+        data: { categoryId: targetCategoryId ?? null },
       })
 
       await tx.budget.deleteMany({

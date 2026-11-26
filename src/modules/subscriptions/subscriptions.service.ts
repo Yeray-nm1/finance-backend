@@ -62,6 +62,9 @@ export const SubscriptionService = {
       name: dto.name,
       amount: validateAmount(dto.amount),
       frequency: dto.frequency,
+      kind: dto.kind ?? 'subscription',
+      estimated: dto.estimated ?? false,
+      nextChargeDate: dto.nextChargeDate ?? null,
     })
 
     if (dto.transactionId) {
@@ -91,6 +94,12 @@ export const SubscriptionService = {
     return SubscriptionService.getById(userId, id).then(() =>
       SubscriptionRepository.unlinkTransactions(userId, id)
     )
+  },
+
+  async unlinkTransaction(userId: string, id: string, transactionId: string) {
+    if (!transactionId) throw new BadRequestError('Se requiere transactionId')
+    await SubscriptionService.getById(userId, id)
+    return SubscriptionRepository.unlinkTransaction(userId, id, transactionId)
   },
 
   dismissPriceChanges(userId: string, id: string) {

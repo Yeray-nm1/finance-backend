@@ -4,6 +4,9 @@ export type CreateSubscriptionDTO = {
   name: string
   amount: number
   frequency: 'weekly' | 'biweekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'yearly'
+  kind?: 'subscription' | 'recurring'
+  estimated?: boolean
+  nextChargeDate?: Date | null
   matchDescriptions?: string[]
 }
 
@@ -87,6 +90,9 @@ export const SubscriptionRepository = {
         name: dto.name,
         amount: dto.amount,
         frequency: dto.frequency,
+        kind: dto.kind ?? 'subscription',
+        estimated: dto.estimated ?? false,
+        nextChargeDate: dto.nextChargeDate ?? null,
       },
     })
   },
@@ -107,6 +113,13 @@ export const SubscriptionRepository = {
   async unlinkTransactions(userId: string, subscriptionId: string) {
     return prisma.transaction.updateMany({
       where: { userId, subscriptionId },
+      data: { subscriptionId: null },
+    })
+  },
+
+  async unlinkTransaction(userId: string, subscriptionId: string, transactionId: string) {
+    return prisma.transaction.updateMany({
+      where: { id: transactionId, userId, subscriptionId },
       data: { subscriptionId: null },
     })
   },

@@ -72,8 +72,16 @@ export const CategoryService = {
     return CategoryRepository.update(userId, id, data)
   },
 
-  async delete(userId: string, id: string) {
+  async delete(userId: string, id: string, targetCategoryId?: string) {
     await CategoryService.getById(userId, id)
-    return CategoryRepository.delete(userId, id)
+
+    if (targetCategoryId) {
+      if (targetCategoryId === id) {
+        throw new BadRequestError('Elige otra categoría distinta de la que vas a eliminar')
+      }
+      await CategoryService.getById(userId, targetCategoryId)
+    }
+
+    return CategoryRepository.delete(userId, id, targetCategoryId)
   },
 }

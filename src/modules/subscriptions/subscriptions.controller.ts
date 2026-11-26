@@ -1,7 +1,20 @@
 import { Request, Response } from 'express'
 import { SubscriptionService } from './subscriptions.service'
 import { requireFields, requireEnum } from '../../middlewares/validate.middleware'
-import { VALID_FREQUENCIES } from '../../utils/constants'
+import { BadRequestError } from '../../core/errors'
+import { VALID_FREQUENCIES, VALID_SUBSCRIPTION_KINDS } from '../../utils/constants'
+
+function parseNextChargeDate(value: unknown): Date | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new BadRequestError('nextChargeDate debe tener el formato YYYY-MM-DD')
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new BadRequestError('nextChargeDate no es una fecha válida')
+  }
+  return parsed
+}
 
 export const SubscriptionController = {
   async getAll(req: Request, res: Response) {
@@ -16,19 +29,22 @@ export const SubscriptionController = {
 
   async create(req: Request, res: Response) {
     requireFields(req.body, 'name', 'amount', 'frequency')
-    const { name, amount, frequency, transactionId } = req.body
+    const { name, amount, frequency, transactionId, kind, estimated, nextChargeDate } = req.body
 
     const subscription = await SubscriptionService.create(req.userId, {
       name,
       amount: parseFloat(String(amount)),
       frequency: requireEnum(frequency, VALID_FREQUENCIES, 'frequency'),
+      kind: kind === undefined ? 'subscription' : requireEnum(kind, VALID_SUBSCRIPTION_KINDS, 'kind'),
+      estimated: Boolean(estimated),
+      nextChargeDate: parseNextChargeDate(nextChargeDate),
       transactionId,
     })
     res.status(201).json(subscription)
   },
 
   async update(req: Request, res: Response) {
-    const { name, amount, frequency, matchDescriptions, active } = req.body
+    const { name, amount, frequency, matchDescriptions, active, kind, estimated, nextChargeDate } = req.body
     const data: Record<string, unknown> = {}
     if (name !== undefined) data.name = name
     if (amount !== undefined) data.amount = parseFloat(String(amount))
@@ -39,6 +55,11 @@ export const SubscriptionController = {
       data.matchDescriptions = Array.isArray(matchDescriptions) ? matchDescriptions : []
     }
     if (active !== undefined) data.active = Boolean(active)
+    if (kind !== undefined) data.kind = requireEnum(kind, VALID_SUBSCRIPTION_KINDS, 'kind')
+    if (estimated !== undefined) data.estimated = Boolean(estimated)
+    if (nextChargeDate !== undefined) {
+      data.nextChargeDate = parseNextChargeDate(nextChargeDate) ?? null
+    }
     const subscription = await SubscriptionService.update(req.userId, req.params.id as string, data)
     res.json(subscription)
   },
@@ -75,6 +96,16 @@ export const SubscriptionController = {
   async unlinkTransactions(req: Request, res: Response) {
     await SubscriptionService.unlinkTransactions(req.userId, req.params.id as string)
     res.status(200).json({ unlinked: true })
+  },
+
+  async unlinkTransaction(req: Request, res: Response) {
+    requireFields(req.body, 'transactionId')
+    const result = await SubscriptionService.unlinkTransaction(
+      req.userId,
+      req.params.id as string,
+      req.body.transactionId,
+    )
+    res.status(200).json({ unlinked: result.count })
   },
 
   async dismissPriceChanges(req: Request, res: Response) {
